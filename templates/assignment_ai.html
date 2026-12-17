@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}AI로 과제 등록{% endblock %}
+{% block content %}
+<h1>AI로 과제 등록</h1>
+
+{% if not ai_enabled %}
+<p class="notice warn">AI 키(GOOGLE_API_KEY)가 설정되지 않아 AI 등록을 쓸 수 없습니다.
+  <a href="{{ url_for('pages.assignment_new') }}">직접 등록</a>을 이용해 주세요.</p>
+{% else %}
+<section class="settings-form" id="ai-input">
+  <label>과제 공지 내용
+    <textarea id="notice-text" rows="10" maxlength="5000" placeholder="공지 글을 그대로 붙여넣으세요"></textarea>
+  </label>
+  <label>또는 공지 이미지·PDF 올리기 (5MB 이하)
+    <input type="file" id="notice-file" accept=".png,.jpg,.jpeg,.pdf,image/png,image/jpeg,application/pdf">
+  </label>
+  <p class="muted">입력한 내용은 Gemini API로 전송되어 분석됩니다. 분석 결과는 저장 전에 확인할 수 있습니다.</p>
+  <p class="error" id="ai-error"></p>
+  <div class="actions">
+    <span class="spacer"></span>
+    <button type="button" id="analyze-btn" class="btn primary">분석하기</button>
+  </div>
+</section>
+
+<form id="review-form" class="settings-form" hidden>
+  <h2>확인 후 등록</h2>
+  <ul class="reason-list warn" id="ai-warnings"></ul>
+  <label>과제명 <input name="title" required maxlength="100"></label>
+  <label>과목 <input name="subject" maxlength="50"></label>
+  <div class="row">
+    <label>마감 날짜 <input type="date" name="due_date" required></label>
+    <label>마감 시간 <input type="time" name="due_time" required></label>
+  </div>
+  <label>우선순위
+    <select name="priority">
+      {% for p in ['상', '중', '하'] %}<option value="{{ p }}">{{ p }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>설명 <textarea name="description" rows="3"></textarea></label>
+  <label>체크리스트 (한 줄에 하나, 형식: <code>항목 | 예상 분</code>)
+    <textarea name="tasks" rows="8"></textarea>
+  </label>
+  <p class="error" id="review-error"></p>
+  <div class="actions">
+    <a href="{{ url_for('pages.assignment_list') }}" class="btn">취소</a>
+    <span class="spacer"></span>
+    <button type="submit" class="btn primary">등록</button>
+  </div>
+</form>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if ai_enabled %}<script src="{{ url_for('static', filename='js/assignment_ai.js') }}"></script>{% endif %}
+{% endblock %}

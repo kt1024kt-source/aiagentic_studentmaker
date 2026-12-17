@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · 대학생 메이커 AI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.css">
+</head>
+<body data-ai-full="{{ '1' if full_ai else '' }}">
+  <nav class="sidebar">
+    <div class="brand">대학생 메이커 AI</div>
+    <a href="{{ url_for('pages.dashboard') }}" class="{{ 'active' if active == 'dashboard' }}">대시보드</a>
+    <a href="{{ url_for('pages.schedule') }}" class="{{ 'active' if active == 'schedule' }}">일정</a>
+    <a href="{{ url_for('pages.assignment_list') }}" class="{{ 'active' if active == 'assignments' }}">과제</a>
+    <a href="{{ url_for('pages.finance') }}" class="{{ 'active' if active == 'finance' }}">소비</a>
+    <a href="{{ url_for('pages.diet') }}" class="{{ 'active' if active == 'diet' }}">식단</a>
+    <a href="{{ url_for('pages.exercise') }}" class="{{ 'active' if active == 'exercise' }}">운동</a>
+    <a href="{{ url_for('pages.ai_manager') }}" class="{{ 'active' if active == 'ai' }}">AI 매니저</a>
+    <a href="{{ url_for('pages.settings') }}" class="{{ 'active' if active == 'settings' }}">설정</a>
+  </nav>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+  {% include "_chat_panel.html" %}
+  {% block scripts %}{% endblock %}
+</body>
+</html>

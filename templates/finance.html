@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}소비{% endblock %}
+{% block content %}
+<header class="page-header">
+  <a href="{{ url_for('pages.finance', month=prev_month) }}" class="btn">◀</a>
+  <h1>{{ summary.month }} 소비</h1>
+  <a href="{{ url_for('pages.finance', month=next_month) }}" class="btn">▶</a>
+</header>
+
+<div class="cards">
+  <section class="card">
+    <h2>이번 달 지출</h2>
+    <p class="big-number">{{ '{:,}'.format(summary.expense) }}원</p>
+    <p class="muted">
+      {% if summary.change > 0 %}전월보다 {{ '{:,}'.format(summary.change) }}원 늘었어요
+      {% elif summary.change < 0 %}전월보다 {{ '{:,}'.format(-summary.change) }}원 줄었어요
+      {% else %}전월과 같아요{% endif %}
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>수입 · 순수익</h2>
+    <p>수입 <strong>{{ '{:,}'.format(summary.income) }}원</strong></p>
+    <p>순수익 <strong>{{ '{:,}'.format(summary.net) }}원</strong></p>
+  </section>
+
+  <section class="card">
+    <h2>월 예산 사용률</h2>
+    {% if summary.budget %}
+      <p><strong>{{ summary.budget_usage_percent }}%</strong>
+        <span class="muted">({{ '{:,}'.format(summary.expense) }} / {{ '{:,}'.format(summary.budget) }}원)</span></p>
+      <div class="bar"><span class="{{ 'over' if summary.budget_usage_percent > 100 }}" style="width: {{ [summary.budget_usage_percent, 100]|min }}%"></span></div>
+    {% else %}
+      <p class="empty">예산이 없습니다. <a href="{{ url_for('pages.settings') }}">설정</a>에서 월 예산을 입력하세요.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>AI 소비 요약</h2>
+    {% if ai_enabled %}
+      <button type="button" id="ai-finance-btn" class="btn">요약 받기</button>
+      <p id="ai-finance-text" class="description" hidden></p>
+      <p id="ai-finance-error" class="error"></p>
+    {% else %}
+      <p class="empty">AI 키가 없어 요약은 쓸 수 없습니다.</p>
+    {% endif %}
+  </section>
+
+  <section class="card wide">
+    <h2>빠른 입력</h2>
+    {% if prefill.memo %}<p class="notice">외식 기록「{{ prefill.memo }}」을 가져왔습니다. 금액을 입력해 저장하세요.</p>{% endif %}
+    <form id="finance-form" class="quick-form" data-categories="{{ categories|tojson }}">
+      <input type="date" name="date" value="{{ prefill.date or today.isoformat() }}" required>
+      <select name="type">
+        <option value="지출" {{ 'selected' if prefill.type != '수입' }}>지출</option>
+        <option value="수입" {{ 'selected' if prefill.type == '수입' }}>수입</option>
+      </select>
+      <select name="category"></select>
+      <input type="number" name="amount" min="1" max="100000000" placeholder="금액" value="{{ prefill.amount }}" required>
+      <input name="memo" maxlength="200" placeholder="메모 (선택)" value="{{ prefill.memo }}">
+      <button type="submit" class="btn primary">저장</button>
+    </form>
+    <p class="error" id="finance-error"></p>
+  </section>
+
+  <section class="card wide">
+    <h2>은행 거래내역 가져오기 (CSV)</h2>
+    <p class="muted">은행 앱에서 내려받은 거래내역 CSV를 고르면 미리보기를 보여 줍니다. 저장은 미리보기를 확인한 뒤 누르세요.</p>
+    <form id="import-form" class="quick-form">
+      <input type="file" name="file" accept=".csv,text/csv" required>
+      <button type="submit" class="btn">미리보기</button>
+    </form>
+    <p class="error" id="import-error"></p>
+    <div id="import-preview" hidden>
+      <p class="muted" id="import-summary"></p>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>날짜</th><th>유형</th><th>카테고리</th><th>내용</th><th class="num">금액</th></tr></thead>
+          <tbody id="import-rows"></tbody>
+        </table>
+      </div>
+      <div class="actions"><span class="spacer"></span><button type="button" id="import-save" class="btn primary">가져오기</button></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>카테고리별 지출</h2>
+    {% if summary.by_category %}
+      <canvas id="category-chart" height="220"></canvas>
+      <ul class="plain-list category-list">
+        {% for c in summary.by_category %}
+        <li><span>{{ c.category }}</span> <span class="muted">{{ c.percent }}%</span> <strong>{{ '{:,}'.format(c.amount) }}원</strong></li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty">이번 달 지출이 없습니다. 위에서 입력해 보세요.</p>
+    {% endif %}
+  </section>
+
+  <section class="card wide">
+    <h2>내역</h2>
+    {% if rows %}
+    <table class="table">
+      <thead><tr><th>날짜</th><th>유형</th><th>카테고리</th><th>메모</th><th class="num">금액</th><th></th></tr></thead>
+      <tbody>
+        {% for r in rows %}
+        <tr data-id="{{ r.id }}">
+          <td>{{ r.date.strftime('%m/%d') }}</td>
+          <td><span class="tag {{ 'income' if r.type == '수입' else 'expense' }}">{{ r.type }}</span></td>
+          <td>{{ r.category }}</td>
+          <td class="muted">{{ r.memo }}</td>
+          <td class="num">{{ '{:,}'.format(r.amount) }}원</td>
+          <td><button type="button" class="btn-icon delete-btn" title="삭제">✕</button></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <p class="empty">이 달의 내역이 없습니다.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/chart-theme.js') }}"></script>
+<script>
+  window.FINANCE_CHART = {{ summary.by_category|tojson }};
+  window.FINANCE_MONTH = "{{ summary.month }}";
+  window.FINANCE_PREFILL = {{ prefill|tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/finance.js') }}"></script>
+{% endblock %}

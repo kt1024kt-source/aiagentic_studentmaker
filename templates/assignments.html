@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}과제{% endblock %}
+{% block content %}
+<header class="page-header">
+  <h1>과제</h1>
+  <div class="view-tabs">
+    <a href="{{ url_for('pages.assignment_list', status='open') }}" class="tab {{ 'active' if status == 'open' }}">진행 중</a>
+    <a href="{{ url_for('pages.assignment_list', status='done') }}" class="tab {{ 'active' if status == 'done' }}">완료</a>
+  </div>
+  {% if ai_enabled %}<a href="{{ url_for('pages.assignment_ai') }}" class="btn primary">AI로 등록</a>{% endif %}
+  <a href="{{ url_for('pages.assignment_new') }}" class="btn">과제 직접 등록</a>
+</header>
+
+{% if assignments %}
+<div class="assignment-cards">
+  {% for a in assignments %}
+  <a href="{{ url_for('pages.assignment_detail', assignment_id=a.id) }}" class="assignment-card">
+    <div class="card-top">
+      <span class="d-day">{{ d_day_label(a.due_at) }}</span>
+      <span class="muted">{{ a.subject }}</span>
+    </div>
+    <h3>{{ a.title }}</h3>
+    <div class="muted">마감 {{ a.due_at.strftime('%Y-%m-%d %H:%M') }} · 우선순위 {{ a.priority }}</div>
+    <div class="bar"><span style="width: {{ a.progress }}%"></span></div>
+    <div class="muted">{{ a.done_tasks }}/{{ a.total_tasks }} 완료 ({{ a.progress }}%)</div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<p class="empty">{{ '완료한 과제가 없습니다.' if status == 'done' else '진행 중인 과제가 없습니다.' }}
+  {% if status == 'open' %}<a href="{{ url_for('pages.assignment_new') }}">과제 등록하기</a>{% endif %}
+</p>
+{% endif %}
+{% endblock %}

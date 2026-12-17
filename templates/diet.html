@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}식단{% endblock %}
+{% block content %}
+<header class="page-header">
+  <h1>식단</h1>
+  {% if ai_enabled %}<button type="button" id="menu-btn" class="btn primary">메뉴 추천 받기</button>{% endif %}
+</header>
+
+<div class="cards">
+  <section class="card wide" id="menu-card" hidden>
+    <h2>메뉴 추천 <span class="tag expense">참고용</span></h2>
+    <p class="muted" id="menu-disclaimer"></p>
+    <ul class="menu-list" id="menu-list"></ul>
+    <p class="error" id="menu-error"></p>
+  </section>
+
+  <section class="card">
+    <h2>냉장고 재료</h2>
+    {% if ingredients %}
+    <ul class="ingredient-list">
+      {% for item in ingredients %}
+      {% set label = expiry_label(item) %}
+      <li data-id="{{ item.id }}">
+        <span class="ing-name">{{ item.name }}</span>
+        <span class="muted">{{ '%g'|format(item.quantity) }}{{ item.unit }}</span>
+        {% if label %}
+          <span class="tag {{ 'expense' if label == '유통기한 지남' or label == '오늘까지' or (item.expires_on - today).days <= 3 else 'income' }}">{{ label }}</span>
+        {% endif %}
+        <button type="button" class="btn-icon ing-delete" title="삭제">✕</button>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+      <p class="empty">등록된 재료가 없습니다.</p>
+    {% endif %}
+    <form id="ingredient-form" class="quick-form">
+      <input name="name" maxlength="50" placeholder="재료 이름" required>
+      <input name="quantity" type="number" min="0.1" step="0.1" value="1" required>
+      <input name="unit" maxlength="10" value="개" placeholder="단위">
+      <input name="expires_on" type="date" title="유통기한 (선택)">
+      <button type="submit" class="btn primary">추가</button>
+    </form>
+    <p class="error" id="ingredient-error"></p>
+  </section>
+
+  <section class="card">
+    <h2>식사 기록</h2>
+    <form id="meal-form" class="meal-form">
+      <div class="row">
+        <input type="date" name="date" value="{{ today.isoformat() }}" required>
+        <select name="meal_type">
+          {% for t in meal_types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
+        </select>
+      </div>
+      <input name="menu" maxlength="100" placeholder="메뉴 (예: 김치찌개)" required>
+      <label class="check"><input type="checkbox" name="eating_out"> 외식</label>
+      {% if ingredients %}
+      <details>
+        <summary>사용한 재료 (선택)</summary>
+        <div class="weekdays">
+          {% for item in ingredients %}
+          <label class="check"><input type="checkbox" name="ingredients" value="{{ item.id }}"> {{ item.name }}</label>
+          {% endfor %}
+        </div>
+      </details>
+      {% endif %}
+      <div class="actions"><span class="spacer"></span><button type="submit" class="btn primary">저장</button></div>
+    </form>
+    <p class="error" id="meal-error"></p>
+  </section>
+
+  <section class="card wide">
+    <h2>최근 7일 식사</h2>
+    {% if meals %}
+    <table class="table">
+      <thead><tr><th>날짜</th><th>유형</th><th>메뉴</th><th>비고</th><th></th></tr></thead>
+      <tbody>
+        {% for m in meals %}
+        <tr data-id="{{ m.id }}">
+          <td>{{ m.date.strftime('%m/%d') }}</td>
+          <td>{{ m.meal_type }}</td>
+          <td>{{ m.menu }}</td>
+          <td class="muted">{{ '외식' if m.eating_out }}{% if m.links %} 재료 {{ m.links|length }}개{% endif %}</td>
+          <td><button type="button" class="btn-icon meal-delete" title="삭제">✕</button></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <p class="empty">최근 7일 동안의 식사 기록이 없습니다.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/diet.js') }}"></script>
+{% endblock %}

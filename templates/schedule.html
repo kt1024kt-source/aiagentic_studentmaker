@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}일정{% endblock %}
+{% block content %}
+<header class="page-header">
+  <h1>일정</h1>
+  <div class="view-tabs">
+    <button type="button" class="tab active" data-view="dayGridMonth">월간</button>
+    <button type="button" class="tab" data-view="timeGridWeek">주간</button>
+    <button type="button" class="tab" data-view="timeGridDay">일간</button>
+  </div>
+  <button type="button" id="new-btn" class="btn primary">일정 등록</button>
+</header>
+
+<div id="calendar" data-semester-start="{{ setting.semester_start.isoformat() }}" data-semester-end="{{ setting.semester_end.isoformat() }}"></div>
+
+<dialog id="schedule-dialog">
+  <form id="schedule-form" class="schedule-form">
+    <h2 id="dialog-title">일정 등록</h2>
+    <label>제목 <input name="title" required maxlength="100"></label>
+    <div class="row">
+      <label>유형
+        <select name="type">
+          {% for t in types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>색상 <input type="color" name="color" value="#4f7cff"></label>
+    </div>
+    <label>날짜 <input type="date" name="date" required></label>
+    <div class="row">
+      <label>시작 <input type="time" name="start_time" required></label>
+      <label>종료 <input type="time" name="end_time" required></label>
+    </div>
+    <label class="check"><input type="checkbox" name="is_fixed"> 고정 일정 (요일마다 반복)</label>
+    <div id="fixed-fields" hidden>
+      <div class="weekdays">
+        {% for d in weekday_names %}
+        <label class="check"><input type="checkbox" name="weekday" value="{{ loop.index0 }}"> {{ d }}</label>
+        {% endfor %}
+      </div>
+      <div class="row">
+        <label>반복 시작 <input type="date" name="repeat_start"></label>
+        <label>반복 종료 <input type="date" name="repeat_end"></label>
+      </div>
+    </div>
+    <div id="exception-field" hidden>
+      <span class="field-title">제외할 날짜 (휴강, 쉬는 날)</span>
+      <div id="exception-list" class="chips"></div>
+      <div class="row">
+        <input type="date" id="exception-input">
+        <button type="button" id="exception-add" class="btn">날짜 제외</button>
+      </div>
+    </div>
+    <label>메모 <textarea name="memo" rows="2"></textarea></label>
+    <p id="form-error" class="error"></p>
+    <div class="actions">
+      <button type="button" id="delete-btn" class="btn danger" hidden>삭제</button>
+      <span class="spacer"></span>
+      <button type="button" id="cancel-btn" class="btn">취소</button>
+      <button type="submit" class="btn primary">저장</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+<script src="{{ url_for('static', filename='js/schedule.js') }}"></script>
+{% endblock %}

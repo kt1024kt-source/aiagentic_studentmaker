@@ -1,0 +1,19 @@
+<button id="ai-fab" class="ai-fab" type="button" aria-label="AI 매니저 열기">AI</button>
+<aside id="ai-panel" class="ai-panel" hidden aria-label="AI 매니저">
+  <header class="ai-head">
+    <strong>AI 매니저</strong>
+    <button id="ai-close" class="btn-icon" type="button" aria-label="닫기">✕</button>
+  </header>
+  <div class="ai-suggest">
+    {% for q in chat_suggestions %}<button type="button" class="chip" data-q="{{ q }}">{{ q }}</button>{% endfor %}
+  </div>
+  <div id="ai-messages" class="ai-messages">
+    <p class="muted">일정·과제·소비 데이터를 조회해 답합니다. 과제 등록이나 작업 일정은 제안만 하고, 「반영」을 눌러야 저장됩니다.</p>
+  </div>
+  <form id="ai-form" class="ai-form">
+    <input name="message" maxlength="500" placeholder="예: 금요일까지 보고서 언제 하지?" required>
+    <button type="submit" class="btn primary">보내기</button>
+  </form>
+  <p id="ai-status" class="error"></p>
+</aside>
+<script src="{{ url_for('static', filename='js/chat.js') }}" defer></script>

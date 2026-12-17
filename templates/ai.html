@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}AI 매니저{% endblock %}
+{% block content %}
+<header class="page-header">
+  <h1>AI 매니저</h1>
+</header>
+<p class="muted">일정, 과제, 소비, 빈 시간을 조회해 답합니다. 과제 등록과 작업 일정은 제안 카드로만 나오며, 「반영」을 눌러야 저장됩니다.</p>
+{% if not ai_on %}
+<p class="notice warn">AI 키(GOOGLE_API_KEY)가 설정되지 않아 대화를 쓸 수 없습니다.</p>
+{% endif %}
+{% endblock %}

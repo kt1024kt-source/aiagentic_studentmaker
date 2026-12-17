@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% block title %}대시보드{% endblock %}
+{% block content %}
+<header class="page-header dash-header">
+  <div class="dash-title">
+    <h1>{{ today.month }}월 {{ today.day }}일 대시보드</h1>
+    <p class="weather-line muted" id="weather">날씨 불러오는 중...</p>
+  </div>
+
+  <section class="card fav-box" aria-label="즐겨찾는 웹사이트">
+    <div class="fav-box-head">
+      <span>즐겨찾기</span>
+      <span class="fav-tools">
+        {% if favorites %}<button type="button" class="fav-edit" id="fav-edit">편집</button>{% endif %}
+        <button type="button" class="fav-add" id="fav-add" title="즐겨찾기 추가" aria-label="즐겨찾기 추가">+</button>
+      </span>
+    </div>
+    <div class="fav-viewport">
+      <button type="button" class="fav-nav prev" id="fav-prev" aria-label="이전 즐겨찾기" hidden>‹</button>
+      <div class="fav-track" id="fav-list">
+        {% for f in favorites %}
+        <div class="fav-item" data-id="{{ f.id }}">
+          <a href="{{ f.url }}" target="_blank" rel="noopener noreferrer" class="fav-icon" title="{{ f.name }}" data-letter="{{ f.name[:1] }}">{{ f.name[:1]|upper }}</a>
+          <span class="fav-name">{{ f.name }}</span>
+          <button type="button" class="fav-remove" aria-label="{{ f.name }} 삭제" hidden>✕</button>
+        </div>
+        {% endfor %}
+      </div>
+      <button type="button" class="fav-nav next" id="fav-next" aria-label="다음 즐겨찾기" hidden>›</button>
+    </div>
+  </section>
+</header>
+
+<dialog id="fav-dialog">
+  <form id="fav-form" class="schedule-form">
+    <h2>즐겨찾기 추가</h2>
+    <label>이름 (비우면 주소에서 가져와요) <input name="name" maxlength="20"></label>
+    <label>주소 <input name="url" required placeholder="https://example.com" maxlength="300"></label>
+    <p class="error" id="fav-error"></p>
+    <div class="actions">
+      <span class="spacer"></span>
+      <button type="button" class="btn" id="fav-cancel">취소</button>
+      <button type="submit" class="btn primary">추가</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="cards">
+  <section class="card">
+    <h2>AI TODAY</h2>
+    {% if ai_enabled %}
+    <p id="ai-today-summary" class="muted">불러오는 중...</p>
+    <p id="ai-today-rec"></p>
+    <p class="muted" id="ai-today-source"></p>
+    {% else %}
+    <p id="ai-today-summary" class="muted">AI 키가 없어 규칙 기반 요약만 표시합니다.</p>
+    <p id="ai-today-rec"></p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>오늘 일정</h2>
+    {% if today_schedules %}
+      <ul class="plain-list">
+        {% for e in today_schedules %}
+        <li>
+          <span class="time">{{ e.start[11:16] }}–{{ e.end[11:16] }}</span>
+          <span class="dot" style="background: {{ e.color }}"></span>
+          {{ e.title }}
+        </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty">오늘 일정이 없습니다. <a href="{{ url_for('pages.schedule') }}">일정 등록하기</a></p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>오늘 할 작업</h2>
+    {% if today_blocks %}
+      <ul class="plain-list">
+        {% for b in today_blocks %}
+        <li>
+          <span class="time">{{ b.start.strftime('%H:%M') }}–{{ b.end.strftime('%H:%M') }}</span>
+          <a href="{{ url_for('pages.assignment_detail', assignment_id=b.assignment_id) }}">{{ b.title }}</a>
+        </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    <p class="muted">마감 {{ urgent_days }}일 이내 과제</p>
+    {% if urgent %}
+      <ul class="plain-list">
+        {% for a in urgent %}
+        <li>
+          <a href="{{ url_for('pages.assignment_detail', assignment_id=a.id) }}" class="urgent-text">{{ d_day_label(a.due_at) }}</a>
+          {{ a.title }} <span class="muted">({{ a.progress }}%)</span>
+        </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty">마감이 임박한 과제가 없습니다.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>과제 진행률</h2>
+    {% if open_assignments %}
+      <div class="progress-overall">
+        <span class="muted">전체</span>
+        <div class="bar small"><span style="width: {{ overall_progress }}%"></span></div>
+        <strong>{{ overall_progress }}%</strong>
+      </div>
+      <ul class="progress-list">
+        {% for a in open_assignments %}
+        {% set days = days_left(a.due_at, today) %}
+        <li>
+          <div class="progress-top">
+            <a href="{{ url_for('pages.assignment_detail', assignment_id=a.id) }}" class="d-day {{ 'urgent-text' if 0 <= days <= urgent_days }}">{{ d_day_label(a.due_at) }}</a>
+            <span class="title">{{ a.title }}</span>
+            <span class="muted">{{ a.done_tasks }}/{{ a.total_tasks }}</span>
+          </div>
+          <div class="bar small"><span style="width: {{ a.progress }}%"></span></div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% if open_total > open_assignments|length %}
+        <p class="muted"><a href="{{ url_for('pages.assignment_list') }}">과제 전체 보기 ({{ open_total }}개)</a></p>
+      {% endif %}
+    {% else %}
+      <p class="empty">진행 중인 과제가 없습니다. <a href="{{ url_for('pages.assignment_new') }}">과제 등록하기</a></p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>소비</h2>
+    {% if finance_today.income or finance_today.expense or finance_month.expense %}
+      <p>오늘 지출 <strong>{{ '{:,}'.format(finance_today.expense) }}원</strong>
+        <span class="muted">· 수입 {{ '{:,}'.format(finance_today.income) }}원</span></p>
+      <p>이번 달 지출 <strong>{{ '{:,}'.format(finance_month.expense) }}원</strong></p>
+      {% if finance_month.budget %}
+        <p class="muted">예산 사용률 {{ finance_month.budget_usage_percent }}%</p>
+        <div class="bar small"><span class="{{ 'over' if finance_month.budget_usage_percent > 100 }}" style="width: {{ [finance_month.budget_usage_percent, 100]|min }}%"></span></div>
+      {% endif %}
+    {% else %}
+      <p class="empty">아직 소비 내역이 없습니다. <a href="{{ url_for('pages.finance') }}">소비 등록하기</a></p>
+    {% endif %}
+    <p><a href="{{ url_for('pages.finance') }}">소비 자세히 보기</a></p>
+  </section>
+
+  <section class="card">
+    <h2>오늘 식단</h2>
+    {% if diet_today %}
+      <ul class="plain-list">
+        {% for m in diet_today %}
+        <li><span class="time">{{ m.meal_type }}</span> {{ m.menu }}{% if m.eating_out %} <span class="muted">(외식)</span>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty">오늘 식사 기록이 없습니다. <a href="{{ url_for('pages.diet') }}">식단 기록하기</a></p>
+    {% endif %}
+    {% if expiring %}
+      <p class="muted">유통기한 임박</p>
+      <ul class="plain-list">
+        {% for item in expiring %}
+        <li><span class="urgent-text">{{ expiry_label(item) }}</span> {{ item.name }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>오늘 운동</h2>
+    {% if exercise_today %}
+      <ul class="plain-list">
+        {% for e in exercise_today %}
+        <li><span class="time">{{ e.minutes }}분</span> {{ e.name }} <span class="muted">{{ e.kind }}</span></li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty">오늘 운동 기록이 없습니다. <a href="{{ url_for('pages.exercise') }}">운동 기록하기</a></p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+<script src="{{ url_for('static', filename='js/favorites.js') }}"></script>
+{% endblock %}
