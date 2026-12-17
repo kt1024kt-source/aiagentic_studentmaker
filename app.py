@@ -5,8 +5,10 @@ from flask import Flask
 
 from ai.agent import CHAT_SUGGESTIONS
 from ai.client import ai_enabled
+from auth import login_required_guard
 from db import db
 from routes.api import api_bp
+from routes.auth import auth_bp
 from routes.pages import pages_bp
 
 load_dotenv()
@@ -22,13 +24,19 @@ def create_app(test_config=None):
         SECRET_KEY=os.environ.get("SECRET_KEY", "dev-only-change-me"),
         SQLALCHEMY_DATABASE_URI=_database_uri(app.instance_path),
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_SECURE=bool(os.environ.get("DATABASE_URL")),  # 운영(HTTPS)에서만 Secure
+        PERMANENT_SESSION_LIFETIME=60 * 60 * 24 * 14,  # 14일
     )
     if test_config:
         app.config.update(test_config)
 
     db.init_app(app)
+    app.register_blueprint(auth_bp)
     app.register_blueprint(pages_bp)
     app.register_blueprint(api_bp, url_prefix="/api")
+    app.before_request(login_required_guard)
 
     @app.context_processor
     def inject_chat_globals():

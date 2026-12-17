@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>로그인</title>
+  <style>
+    body { font-family: "Malgun Gothic", sans-serif; background: #f4f6f8; margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+    .card { width: 320px; background: #fff; padding: 28px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+    h1 { font-size: 20px; margin: 0 0 18px; }
+    input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-size: 15px; }
+    button { margin-top: 14px; width: 100%; padding: 11px; border: 0; border-radius: 6px; background: #4f46e5; color: #fff; font-size: 15px; cursor: pointer; }
+    .error { margin-top: 12px; color: #b91c1c; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <form class="card" method="post" action="{{ url_for('auth.login') }}">
+    <h1>대학생 메이커 AI</h1>
+    <input type="hidden" name="next" value="{{ next }}">
+    <input type="password" name="password" placeholder="비밀번호" autofocus required>
+    <button type="submit">로그인</button>
+    {% if error %}<div class="error">{{ error }}</div>{% endif %}
+  </form>
+</body>
+</html>
